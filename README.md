@@ -3,7 +3,7 @@
 > Un assistant d'analyse financière en Python qui **calcule les indicateurs clés, génère des graphiques interactifs et propose des axes d'amélioration argumentés**, pour une entreprise ou un portefeuille d'investissement.
 
 <!-- Remplace ce lien quand l'appli sera déployée sur Streamlit Community Cloud -->
-**🔗 Démo en ligne :** *à venir*
+**🔗 Démo en ligne :** *https://martinfin.streamlit.app/portefeuille*
 
 ![Aperçu de l'analyse d'entreprise](docs/apercu_entreprise.png)
 
