@@ -1,0 +1,22 @@
+name: Décompresser le projet
+on:
+  push:
+    paths: ['finbot-analyse.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decompresser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extraire et publier les fichiers
+        run: |
+          unzip -o finbot-analyse.zip -d /tmp/projet
+          cp -r /tmp/projet/finbot-analyse/. .
+          rm finbot-analyse.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Mise à jour de FinBot Analyse"
+          git push
