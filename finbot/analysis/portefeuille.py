@@ -186,9 +186,8 @@ def diagnostiquer_portefeuille(r: pd.DataFrame, poids: pd.Series, ind: Indicateu
         c.append(Constat("Optimisation", "vigilance", "Allocation améliorable",
                          f"Sur l'historique étudié, une allocation optimisée aurait obtenu un Sharpe de "
                          f"{ind_opt.sharpe:.2f} contre {ind.sharpe:.2f}.",
-                         f"Piste principale : réduire « {baisse} » et renforcer « {hausse} ». Attention : "
-                         "l'optimisation sur le passé ne garantit rien pour l'avenir, à utiliser comme "
-                         "indication, pas comme vérité."))
+                         f"Étudier une réduction de « {baisse} » au profit de « {hausse} », en gardant à l'esprit "
+                         "qu'une optimisation calculée sur le passé ne garantit rien pour l'avenir."))
 
     ordre = {"alerte": 0, "vigilance": 1, "point_fort": 2}
     return sorted(c, key=lambda x: ordre[x.niveau])

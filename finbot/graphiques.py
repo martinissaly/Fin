@@ -10,24 +10,28 @@ import pandas as pd
 import plotly.graph_objects as go
 
 # Palette catégorielle (ordre fixe, testée pour les daltonismes courants)
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+SERIES = ["#2563a8", "#d9692e", "#1f9472", "#b08a00", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 # Couleurs d'état, réservées aux constats (jamais utilisées pour une série)
-ETAT = {"point_fort": "#0ca30c", "vigilance": "#fab219", "alerte": "#d03b3b"}
-ICONES = {"point_fort": "✅", "vigilance": "⚠️", "alerte": "🚨"}
+POLICE = dict(family="IBM Plex Mono, ui-monospace, monospace", size=11, color="#30363d")
+TITRE = dict(family="IBM Plex Sans, -apple-system, Segoe UI, sans-serif", size=15, color="#14263d")
+ETAT = {"point_fort": "#2e8b57", "vigilance": "#ec7a08", "alerte": "#d03b3b"}
 
 
 def _mise_en_page(fig: go.Figure, titre: str, format_y: str | None = None, hauteur: int = 360) -> go.Figure:
     fig.update_layout(
-        title=dict(text=titre, x=0, font=dict(size=16)),
+        font=POLICE,
+        title=dict(text=titre, x=0, font=TITRE) if titre else None,
         height=hauteur,
-        margin=dict(l=10, r=10, t=50, b=10),
+        margin=dict(l=10, r=10, t=40 if titre else 10, b=10),
         legend=dict(orientation="h", yanchor="top", y=-0.12, xanchor="left", x=0),
         hovermode="x unified",
+        separators=", ",
         bargap=0.35,
         bargroupgap=0.08,
     )
     fig.update_xaxes(showgrid=False, type="category")
-    fig.update_yaxes(gridcolor="rgba(128,128,128,0.15)", zeroline=True, zerolinecolor="rgba(128,128,128,0.4)")
+    fig.update_yaxes(gridcolor="#ecece8", zeroline=True, zerolinecolor="#8c9096")
+    fig.update_xaxes(linecolor="#111418", ticks="outside", tickcolor="#111418")
     if format_y:
         fig.update_yaxes(tickformat=format_y)
     return fig
@@ -61,20 +65,7 @@ def lignes(donnees: dict[str, pd.Series], titre: str, format_y: str | None = Non
     return fig
 
 
-def radar(scores: dict[str, int], titre: str = "Profil financier (score sur 100)") -> go.Figure:
-    cats = list(scores) + [list(scores)[0]]
-    vals = list(scores.values()) + [list(scores.values())[0]]
-    fig = go.Figure(go.Scatterpolar(r=vals, theta=cats, fill="toself", name="Score",
-                                    line=dict(color=SERIES[0], width=2),
-                                    fillcolor="rgba(42,120,214,0.2)",
-                                    hovertemplate="%{theta} : %{r}/100<extra></extra>"))
-    fig.update_layout(title=dict(text=titre, x=0, font=dict(size=16)), height=380,
-                      margin=dict(l=80, r=80, t=60, b=30), showlegend=False,
-                      polar=dict(radialaxis=dict(range=[0, 100], tickvals=[25, 50, 75], showline=False)))
-    return fig
-
-
-def performance_cumulee(series: dict[str, pd.Series], titre: str = "Performance cumulée (base 100)") -> go.Figure:
+def performance_cumulee(series: dict[str, pd.Series], titre: str = "") -> go.Figure:
     fig = go.Figure()
     for i, (nom, r) in enumerate(series.items()):
         v = 100 * (1 + r).cumprod()
@@ -85,9 +76,9 @@ def performance_cumulee(series: dict[str, pd.Series], titre: str = "Performance 
     return fig
 
 
-def courbe_drawdown(dd: pd.Series, titre: str = "Baisse depuis le plus haut (drawdown)") -> go.Figure:
+def courbe_drawdown(dd: pd.Series, titre: str = "") -> go.Figure:
     fig = go.Figure(go.Scatter(x=dd.index, y=dd.values, mode="lines", fill="tozeroy", name="Drawdown",
-                               line=dict(color=SERIES[0], width=2), fillcolor="rgba(42,120,214,0.15)",
+                               line=dict(color=SERIES[0], width=2), fillcolor="rgba(37,99,168,0.12)",
                                hovertemplate="%{y:.1%}<extra></extra>"))
     fig = _mise_en_page(fig, titre, ".0%", hauteur=300)
     fig.update_xaxes(type="date")
@@ -95,15 +86,14 @@ def courbe_drawdown(dd: pd.Series, titre: str = "Baisse depuis le plus haut (dra
     return fig
 
 
-def heatmap_correlation(corr: pd.DataFrame, titre: str = "Corrélations entre actifs") -> go.Figure:
+def heatmap_correlation(corr: pd.DataFrame, titre: str = "") -> go.Figure:
     # Échelle divergente bleu <-> rouge avec milieu neutre gris
-    echelle = [[0, "#1c5cab"], [0.5, "#f0efec"], [1, "#c23a3a"]]
+    echelle = [[0, "#2563a8"], [0.5, "#f2f2ef"], [1, "#c23a3a"]]
     fig = go.Figure(go.Heatmap(z=corr.values, x=corr.columns, y=corr.index, zmin=-1, zmax=1,
                                colorscale=echelle, xgap=2, ygap=2,
                                text=corr.round(2).values, texttemplate="%{text}",
                                hovertemplate="%{y} / %{x} : %{z:.2f}<extra></extra>"))
-    fig.update_layout(title=dict(text=titre, x=0, font=dict(size=16)), height=420,
-                      margin=dict(l=10, r=10, t=50, b=10))
+    fig.update_layout(font=POLICE, height=420, margin=dict(l=10, r=10, t=10, b=10), separators=", ")
     fig.update_yaxes(autorange="reversed")
     return fig
 
@@ -118,7 +108,7 @@ def poids_vs_risque(poids: pd.Series, contrib: pd.Series, poids_opt: pd.Series |
         fig.add_bar(x=poids_opt.index, y=poids_opt.values, name="Poids optimisé",
                     marker=dict(color=SERIES[2], cornerradius=4),
                     hovertemplate="%{y:.1%}<extra>Poids optimisé</extra>")
-    return _mise_en_page(fig, "Poids, contribution au risque et allocation optimisée", ".0%", hauteur=380)
+    return _mise_en_page(fig, "", ".0%", hauteur=380)
 
 
 def frontiere(front: pd.DataFrame, points: dict[str, tuple[float, float]], actifs: pd.DataFrame) -> go.Figure:
@@ -135,7 +125,7 @@ def frontiere(front: pd.DataFrame, points: dict[str, tuple[float, float]], actif
                         marker=dict(color=SERIES[i], size=13, symbol=["circle", "diamond", "square"][i - 1],
                                     line=dict(color="white", width=2)),
                         hovertemplate=f"{nom}<br>Vol. %{{x:.1%}} · Rend. %{{y:.1%}}<extra></extra>")
-    fig = _mise_en_page(fig, "Rendement espéré et risque (frontière de Markowitz)", ".0%", hauteur=440)
+    fig = _mise_en_page(fig, "", ".0%", hauteur=440)
     fig.update_xaxes(type="linear", tickformat=".0%", title="Volatilité annuelle", showgrid=True,
                      gridcolor="rgba(128,128,128,0.15)")
     fig.update_yaxes(title="Rendement annuel moyen")

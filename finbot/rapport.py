@@ -7,23 +7,23 @@ from datetime import date
 import pandas as pd
 
 from .analysis.diagnostic import Constat
-from .graphiques import ICONES
+from .style import fr
 
 
 def rapport_markdown(titre: str, synthese: str, constats: list[Constat],
                      tableau: pd.DataFrame | None = None, notes: str = "") -> str:
-    lignes = [f"# {titre}", "", f"*Rapport généré le {date.today():%d/%m/%Y} par FinBot Analyse.*", "",
+    lignes = [f"# {titre}", "", f"*Note générée le {date.today():%d/%m/%Y} par FinBot Analyse.*", "",
               "## Synthèse", "", synthese, ""]
     for niveau, entete in [("alerte", "Alertes"), ("vigilance", "Points de vigilance"), ("point_fort", "Points forts")]:
         groupe = [k for k in constats if k.niveau == niveau]
         if not groupe:
             continue
-        lignes += [f"## {ICONES[niveau]} {entete}", ""]
+        lignes += [f"## {entete}", ""]
         for k in groupe:
             lignes.append(f"### {k.titre} ({k.categorie})")
-            lignes.append(k.explication)
+            lignes.append(fr(k.explication))
             if k.recommandation:
-                lignes.append(f"\n**Axe d'amélioration :** {k.recommandation}")
+                lignes.append(f"\n**Axe d'amélioration :** {fr(k.recommandation)}")
             lignes.append("")
     if tableau is not None and not tableau.empty:
         lignes += ["## Ratios détaillés", "", tableau.to_markdown(index=False), ""]

@@ -104,11 +104,11 @@ def diagnostiquer(etats: pd.DataFrame, ratios: pd.DataFrame) -> list[Constat]:
                              "des coûts fixes (frais de structure, achats)."))
     if not np.isnan(d_mo) and d_mo <= -0.02:
         if not np.isnan(d_mb) and d_mb <= -0.02:
-            reco = ("La marge brute recule aussi : le problème vient du coût des ventes ou des prix. Pistes : "
-                    "renégocier les achats, répercuter l'inflation dans les prix, revoir les contrats peu rentables.")
+            reco = ("Renégocier les achats, répercuter l'inflation dans les prix de vente et revoir les contrats "
+                    "peu rentables (la marge brute recule aussi : le problème vient du coût des ventes ou des prix).")
         else:
-            reco = ("La marge brute résiste : ce sont plutôt les frais de structure qui pèsent. Pistes : "
-                    "plan d'efficacité opérationnelle, maîtrise des frais généraux, mutualisation des fonctions support.")
+            reco = ("Lancer un plan d'efficacité opérationnelle : maîtrise des frais généraux, mutualisation des "
+                    "fonctions support (la marge brute résiste : ce sont plutôt les frais de structure qui pèsent).")
         c.append(Constat("Rentabilité", "vigilance" if d_mo > -0.05 else "alerte", "Érosion de la marge opérationnelle",
                          f"La marge opérationnelle a perdu {abs(d_mo) * 100:.1f} points sur {periode}.", reco))
 
@@ -274,3 +274,45 @@ def synthese(constats: list[Constat]) -> str:
     else:
         ton = "La situation financière apparaît saine."
     return f"{ton} {n_f} point(s) fort(s), {n_v} point(s) de vigilance, {n_a} alerte(s)."
+
+
+def _liste(elements: list[str]) -> str:
+    if len(elements) <= 1:
+        return "".join(elements)
+    return ", ".join(elements[:-1]) + " et " + elements[-1]
+
+
+def synthese_redigee(etats: pd.DataFrame, ratios: pd.DataFrame, constats: list[Constat],
+                     nom: str, devise: str = "M€") -> str:
+    """Paragraphe de synthèse rédigé, dans le style d'une note d'analyste."""
+    phrases = []
+    ca = etats.loc["chiffre_affaires"].dropna()
+    if len(ca) >= 2 and ca.iloc[0] > 0:
+        tcam = (ca.iloc[-1] / ca.iloc[0]) ** (1 / (len(ca) - 1)) - 1
+        sens = "progresse" if tcam >= 0 else "recule"
+        montant = f"{ca.iloc[-1]:,.0f}".replace(",", "\u202f")
+        phrases.append(f"Entre {ca.index[0]} et {ca.index[-1]}, le chiffre d'affaires de {nom} {sens} de "
+                       f"{abs(tcam) * 100:.1f} % par an en moyenne, pour atteindre {montant} {devise}.")
+    mo, d_mo = _dernier(ratios, "marge_operationnelle"), _variation(ratios, "marge_operationnelle")
+    if not np.isnan(mo):
+        tendance = ""
+        if not np.isnan(d_mo) and abs(d_mo) >= 0.005:
+            tendance = (f", en {'baisse' if d_mo < 0 else 'hausse'} de {abs(d_mo) * 100:.1f} points "
+                        "sur la période")
+        phrases.append(f"La marge d'exploitation s'établit à {mo * 100:.1f} %{tendance}.")
+    lev = _dernier(ratios, "levier")
+    if not np.isnan(lev):
+        if lev < 0:
+            phrases.append("La société dispose d'une trésorerie nette positive.")
+        else:
+            phrases.append(f"La dette nette représente {lev:.1f} fois l'EBITDA.")
+
+    faibles = [k.titre[0].lower() + k.titre[1:] for k in constats if k.niveau in ("alerte", "vigilance")]
+    forts = [k.titre[0].lower() + k.titre[1:] for k in constats if k.niveau == "point_fort"]
+    if faibles:
+        phrases.append(f"Les principaux points d'attention portent sur : {_liste(faibles[:3])}.")
+    if forts:
+        phrases.append(f"La société peut s'appuyer sur : {_liste(forts[:2])}.")
+    if not faibles:
+        phrases.append("Aucune fragilité notable n'est détectée par les règles d'analyse.")
+    return " ".join(phrases)
